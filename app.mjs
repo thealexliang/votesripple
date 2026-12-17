@@ -29,7 +29,7 @@ function slot(i){
 const icon=(art)=>art.startsWith('<svg')?art:'<span class="emoji" aria-hidden="true">'+art+'</span>';
 const announce=s=>$('#announcer').textContent=s;
 const getName=i=>polls[poll].opts[i];
-function hero(title,subtitle,isResult=false){return '<div class="hero '+(isResult?'result-hero':'')+'">'+(poll===0?'':'<div class="pill">✦ &nbsp; '+polls[poll].name+' &nbsp; / &nbsp; demo poll</div>')+'<h1 tabindex="-1">'+title+'</h1><p>'+subtitle+'</p></div>';}
+function hero(title,subtitle,isResult=false){return '<div class="hero '+(isResult?'result-hero':'')+'">'+'<h1 tabindex="-1">'+title+'</h1><p>'+subtitle+'</p></div>';}
 function updateTitle(){screen.querySelector('h1')?.focus({preventScroll:true});}
 function render(focus){
  const p=polls[poll];
