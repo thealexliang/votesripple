@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import {count} from './count.mjs';
+import {sampleForPoll} from './samples.mjs';
 const $=s=>document.querySelector(s), screen=$('#screen');
 const wrap=body=>'<svg aria-hidden="true" viewBox="0 0 160 126" xmlns="http://www.w3.org/2000/svg" stroke="#312030" stroke-width="3.8" stroke-linejoin="round" stroke-linecap="round">'+body+'</svg>';
 const drawings=[
@@ -15,7 +16,6 @@ const polls=[
  {name:'Morning ritual',prompt:'What are we drinking?',opts:['Coffee','Tea','Smoothie'],arts:['☕','🍵','🥤']}
 ];
 const palette=[['#f7abc6','#d9649a'],['#f9d663','#bb8c32'],['#9de5bf','#4aab88']];
-const sample=[...Array.from({length:7},()=>[0,1,2]),...Array.from({length:6},()=>[1,0,2]),...Array.from({length:4},()=>[2,1,0])];
 let poll=0, ranking=[], rounds=null, step=0, changed=new Set();
 const labels=['Top pick','Next pick','Third pick'];
 const ordinals=['1st','2nd','3rd'];
@@ -44,13 +44,16 @@ function render(focus){
  '</div></div><button class="primary" data-vote '+(ranking.length?'':'disabled')+'>Cast vote &amp; see results</button></div>';
  }else{
  const r=rounds[step], done=step===rounds.length-1, width=r.active?100/r.active:0;
- const first=rounds[0]; const firstLeader=first.live.reduce((a,b)=>first.totals[a]>first.totals[b]?a:b);
+ const first=rounds[0], firstMax=Math.max(...first.live.map(id=>first.totals[id]));
+ const firstLeaders=first.live.filter(id=>first.totals[id]===firstMax);
+ const ballotNote=yourTransferNote(step);
+
  const delta=!done&&r.eliminated!==null?'<strong>'+getName(r.eliminated)+' is out.</strong> These ballots move to their next ranked choice.':
- r.winner!==null?'<strong>'+(firstLeader!==r.winner?'The lead changed after transfers.':'The count reached a majority.')+'</strong>'+(!wonMoves.length?'':' Here’s where the votes went:'):
- '<strong>Tie for last place.</strong> This demo stops rather than picking a tie-break.';
+ r.winner!==null?'<strong>'+(step && firstLeaders.length===1 && firstLeaders[0]!==r.winner?'The lead changed after transfers.':getName(r.winner)+' reaches a majority.')+'</strong>'+(!wonMoves.length?'':' Here’s where the votes went:'):
+ '<strong>'+(r.live.length===2?'Tied.':'Tie for last place.')+'</strong> This demo stops rather than picking a tie-break.';
  const winner=r.winner===null?'':'<div class="winner-card" style="--winner:'+palette[r.winner][0]+'"><div><div class="winner-kicker"><svg viewBox="0 0 22 22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M7 3h8v5a4 4 0 0 1-8 0zM7 5H3v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4m-4 1v5m-4 2h8"/></svg>Winner</div><h2>'+getName(r.winner)+'</h2><p>'+r.totals[r.winner]+' of '+r.active+' active votes</p></div><span class="art">'+icon(p.arts[r.winner])+'</span></div>';
  const roundMarks='<div class="round-pills" aria-hidden="true">'+rounds.map((_,i)=>'<i class="'+(i<=step?'current':'')+'"></i>').join('')+'</div>';
- screen.innerHTML=hero(p.prompt,'Your vote joins 17 sample ballots. Follow the count.',true)+
+ screen.innerHTML=hero(p.prompt,'Your vote joins '+sampleForPoll(poll).length+' sample ballots. Follow the count.',true)+
  '<section class="results" aria-label="Poll results">'+winner+'<div class="round-heading"><div><h2>'+(step===0?'First choices':'After transfers')+'</h2><p class="muted">'+r.threshold+' votes to win'+(r.exhausted?' · '+r.exhausted+' with no choice left':'')+'</p></div><div>'+roundMarks+'<span class="step">ROUND '+(step+1)+' / '+rounds.length+'</span></div></div>'+
  p.opts.map((x,i)=>{
  const incoming=wonMoves.find(m=>m.to===i)?.n??0;
@@ -58,7 +61,7 @@ function render(focus){
  (incoming?'<div class="incoming" style="--c:'+palette[i][0]+';--start:'+((r.totals[i]-incoming)*width)+'%;--share:'+(incoming*width)+'%"></div>':'')+'<div class="threshold"></div></div></div>';
  }).join('')+
  (wonMoves.some(m=>m.to!==null)?'<div class="transfer-key"><i aria-hidden="true"></i> Stripes show votes received this round</div>':'')+
- '<div class="callout '+(done&&r.winner!==null?'good':'')+'">'+delta+(wonMoves.length?'<div class="flow-chips">'+summary(wonMoves,flowSource)+'</div>':'')+'</div><div class="r-buttons"><div><button type="button" class="quiet" data-retry>Vote again</button>'+
+ '<div class="callout '+(done&&r.winner!==null?'good':'')+'">'+delta+(wonMoves.length?'<div class="flow-chips">'+summary(wonMoves,flowSource)+'</div>':'')+(ballotNote?'<div class="flow-chips"><span class="flow-summary">'+ballotNote+'</span></div>':'')+'</div><div class="r-buttons"><div><button type="button" class="quiet" data-retry>Vote again</button>'+
  (step?'<button type="button" class="quiet" data-prev>Previous round</button>':'')+'</div>'+
  (done?'<button type="button" class="primary" data-shuffle>Another poll</button>':'<button type="button" class="primary" data-next>See where votes go</button>')+'</div></section>';
  }
@@ -79,7 +82,7 @@ screen.addEventListener('click',e=>{
   render('.choice[data-add="'+i+'"]');
   announce(j<0?getName(i)+' is your '+speech[ranking.length-1]+'.':getName(i)+' removed.'+(ranking.length?' '+getName(ranking[0])+' is your top pick.':' No choices ranked.'));
  }else if(b.hasAttribute('data-vote')&&ranking.length){
-  rounds=count([0,1,2],[...sample,ranking]);step=0;render();updateTitle();announce('Vote counted. Showing round 1.');
+  rounds=count([0,1,2],[...sampleForPoll(poll),ranking]);step=0;render();updateTitle();announce('Vote counted. Showing round 1.');
  }else if(b.hasAttribute('data-next')){moveVotes();}
  else if(b.hasAttribute('data-prev')){cancelFlow();step--;render('[data-next]');announce('Round '+(step+1)+'.');}
  else if(b.hasAttribute('data-retry')){cancelFlow();rounds=null;ranking=[];changed.clear();step=0;render();updateTitle();}
@@ -95,6 +98,13 @@ let running=false, frameId=0, wonMoves=[], flowSource=null;
 function cancelFlow(){
  cancelAnimationFrame(frameId);running=false;frameId=0;wonMoves=[];flowSource=null;
 }
+function yourTransferNote(roundIndex){
+ if(roundIndex===0)return '';
+ const before=ranking.find(id=>rounds[roundIndex-1].live.includes(id));
+ const after=ranking.find(id=>rounds[roundIndex].live.includes(id));
+ if(before===after)return '';
+ return after===undefined?'Your ballot stopped counting: no ranked choices remain.':'Your ballot moved to '+getName(after)+', your #'+(ranking.indexOf(after)+1)+' choice.';
+}
 function moveVotes(){
  if(running||step>=rounds.length-1)return;
  const before=rounds[step], after=rounds[step+1], from=before.eliminated;
@@ -103,7 +113,7 @@ function moveVotes(){
  const finish=()=>{
    running=false; frameId=0; step++;
    render(step===rounds.length-1?'[data-shuffle]':'[data-next]');
-   announce(summaryWords(moves,from)+(rounds[step].winner!==null?' Winner: '+getName(rounds[step].winner)+'.':''));
+   announce(summaryWords(moves,from)+' '+yourTransferNote(step)+(rounds[step].winner!==null?' Winner: '+getName(rounds[step].winner)+'.':rounds[step].tie?' The count is tied.':''));
  };
  const panel=screen.querySelector('.results');
  if(!panel||!moves.length||matchMedia('(prefers-reduced-motion: reduce)').matches){finish();return;}

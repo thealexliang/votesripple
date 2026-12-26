@@ -13,8 +13,8 @@ export function count(candidates, ballots) {
    const winner=[...live].find(x=>totals[x]>=threshold)??null;
    const low=Math.min(...[...live].map(x=>totals[x]));
    const lowest=[...live].filter(x=>totals[x]===low);
-   const eliminated=(!winner && active && lowest.length===1 && live.size>1)?lowest[0]:null;
-   const tie=Boolean(!winner && active && live.size>1 && lowest.length>1);
+   const eliminated=(winner===null && active && lowest.length===1 && live.size>1)?lowest[0]:null;
+   const tie=Boolean(winner===null && active && live.size>1 && lowest.length>1);
    rounds.push({totals,active,exhausted,threshold,live:[...live],winner,eliminated,tie});
    if(eliminated===null)break; live.delete(eliminated);
  }
