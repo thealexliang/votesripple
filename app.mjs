@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
-import {count} from './count.mjs';
-import {sampleForPoll} from './samples.mjs';
+import {count} from './count.mjs?v=2';
+import {sampleForPoll} from './samples.mjs?v=2';
 const $=s=>document.querySelector(s), screen=$('#screen');
 const wrap=body=>'<svg aria-hidden="true" viewBox="0 0 160 126" xmlns="http://www.w3.org/2000/svg" stroke="#312030" stroke-width="3.8" stroke-linejoin="round" stroke-linecap="round">'+body+'</svg>';
 const drawings=[
@@ -89,7 +89,7 @@ screen.addEventListener('click',e=>{
  else if(b.hasAttribute('data-shuffle'))shuffle();
 });
 
-import {transfers} from './count.mjs';
+import {transfers} from './count.mjs?v=2';
 const sinkColor='#aea5c3';
 function summary(moves, from, compact=false) {
  return moves.map(({to,n})=>'<span class="flow-summary" style="--arrive:'+(to===null?sinkColor:palette[to][0])+'"><i aria-hidden="true"></i><strong>'+n+'</strong> '+(n===1?'vote':'votes')+' '+(compact?'':'from '+getName(from)+' ')+'→ '+(to===null?'No choice left':getName(to))+'</span>').join('');
